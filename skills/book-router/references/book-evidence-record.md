@@ -5,13 +5,11 @@ Use this shape in campaign notes, decision logs, or phase readiness gates.
 ```text
 Decision question:
 
-Routing command:
-
 Primary book: book:<alias> | <Full Title> | <Author>
 
 Secondary book, if any: book:<alias> | <Full Title> | <Author>
 
-Routed card/index hits:
+Sections considered:
 - id:
 - title:
 - why it was considered:
@@ -22,10 +20,8 @@ Related remedy/refactoring hits:
 - why it may help:
 
 Book prose actually read:
-- book_path:
-- start_line:
-- end_line:
 - section title:
+- lines:
 
 Reading depth:
 - Depth 1 / Depth 2 / Depth 3 / Depth 4
@@ -43,6 +39,6 @@ Decision impact:
 ```
 
 Do not mark a meaningful decision as book-backed when the record only contains
-cards or index entries. Do not force a canonical label when no routed finding
+cards or index entries. Do not force a canonical label when no section
 honestly matches the observed code; record the issue as direct project evidence
 instead.

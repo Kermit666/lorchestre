@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import sys
 from pathlib import Path
 
 
@@ -14,6 +16,8 @@ IGNORE_DIRS = {
     ".hg",
     ".svn",
     ".lorchestre",
+    ".worktrees",  # full copies of the project: a dead symbol would look used
+    "worktrees",
     "node_modules",
     "vendor",
     "dist",
@@ -34,6 +38,9 @@ TEXT_EXTS = {
     ".jsx",
     ".ts",
     ".tsx",
+    ".svelte",
+    ".vue",
+    ".astro",
     ".py",
     ".rs",
     ".java",
@@ -87,35 +94,43 @@ def is_text_candidate(path: Path) -> bool:
     return path.name in {"Dockerfile", "Makefile", "justfile", "Taskfile"}
 
 
+def walk(start: Path):
+    for folder, dirnames, filenames in os.walk(start):
+        dirnames[:] = [name for name in dirnames if name not in IGNORE_DIRS]
+        for name in filenames:
+            yield Path(folder) / name
+
+
 def iter_files(root: Path, rel_paths: list[str], max_file_bytes: int):
+    too_big = []
     for rel in rel_paths:
         start = (root / rel).resolve()
         if not start.exists():
-            continue
-        if start.is_file():
-            candidates = [start]
-        else:
-            candidates = (p for p in start.rglob("*") if p.is_file())
+            raise SystemExit(f"No such path under {root}: {rel}")
+        if not start.is_relative_to(root):
+            raise SystemExit(f"Path is outside the root {root}: {rel}")
+        candidates = [start] if start.is_file() else walk(start)
         for path in candidates:
-            try:
-                rel_path = path.relative_to(root)
-            except ValueError:
-                continue
+            rel_path = path.relative_to(root)
             if is_ignored(rel_path) or not is_text_candidate(path):
                 continue
             try:
                 if path.stat().st_size > max_file_bytes:
+                    too_big.append(str(rel_path))
                     continue
             except OSError:
                 continue
             yield path, rel_path
+    if too_big:
+        shown = ", ".join(too_big[:5]) + (", ..." if len(too_big) > 5 else "")
+        print(f"Not searched, {len(too_big)} file(s) over {max_file_bytes} bytes: {shown}", file=sys.stderr)
 
 
 def classify_path(rel_path: Path) -> str:
     parts = {p.lower() for p in rel_path.parts}
     name = rel_path.name.lower()
     suffix = rel_path.suffix.lower()
-    if "test" in parts or "tests" in parts or "__tests__" in parts or name.endswith(("_test.go", ".test.ts", ".test.tsx", ".test.js", ".spec.ts", ".spec.tsx", ".spec.js")):
+    if "test" in parts or "tests" in parts or "__tests__" in parts or name.startswith("test_") or rel_path.stem.lower().endswith(("_test", "_spec")) or name == "conftest.py" or ".test." in name or ".spec." in name:
         return "test"
     if "docs" in parts or suffix in {".md", ".mdx", ".rst", ".txt"}:
         return "docs"

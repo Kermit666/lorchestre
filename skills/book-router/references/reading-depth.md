@@ -1,6 +1,6 @@
 # Reading Depth
 
-Use this file to decide how much of a routed book to read before making a claim.
+Use this file to decide how much of a book to read before making a claim.
 
 ## Depth 0: Registry Only
 
@@ -10,7 +10,7 @@ Do not use for engineering decisions.
 
 ## Depth 1: Cards Only
 
-Cards are routing hints. They are useful for:
+Cards are the titles and summaries shown by `toc`. They are useful for:
 
 - finding likely concepts;
 - naming candidate smells or patterns;
@@ -38,14 +38,13 @@ Required before making important claims about:
 - resilience or rollout;
 - testing strategy for risky structure changes.
 
-Depth 3 means the agent opened the relevant `book.md` section and summarized
-how the prose affects the current decision.
+Depth 3 means the agent opened the relevant section with `books.py read` and
+explained how the prose affects the current decision.
 
 ## Depth 4: Cross-Book Prose Comparison
 
 Use when:
 
-- the router reports a close call;
 - two books offer different but plausible lenses;
 - the decision could move ownership boundaries;
 - the phase would introduce a new architecture pattern.

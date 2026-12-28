@@ -40,19 +40,19 @@ def copy_into_pack(source: Path, target: Path) -> None:
 def main() -> None:
     args = parse_args()
     manifest_path = Path(args.manifest)
-    repo_root = Path.cwd()
+    pack = manifest_path.resolve().parent
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     artifacts = manifest["artifacts"]
 
-    copy_into_pack(Path(args.cleaned_source), repo_root / artifacts["cleaned_markdown"])
+    copy_into_pack(Path(args.cleaned_source), pack / Path(artifacts["cleaned_markdown"]).name)
     if "index" in artifacts:
         if not args.index_source:
             raise SystemExit("--index-source is required for manifests with an index artifact.")
-        copy_into_pack(Path(args.index_source), repo_root / artifacts["index"])
+        copy_into_pack(Path(args.index_source), pack / Path(artifacts["index"]).name)
     if "cards" in artifacts:
         if not args.cards_source:
             raise SystemExit("--cards-source is required for manifests with a cards artifact.")
-        copy_into_pack(Path(args.cards_source), repo_root / artifacts["cards"])
+        copy_into_pack(Path(args.cards_source), pack / Path(artifacts["cards"]).name)
 
 
 if __name__ == "__main__":

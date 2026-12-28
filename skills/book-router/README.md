@@ -2,7 +2,11 @@
 
 book-router lets an agent answer a design question from the right section of
 a programming book, and apply that book's reasoning to your code. Lorchestre's
-Lead uses it as its first lens for real design decisions.
+Lead uses it for every real design decision.
+
+The agent reads the table of contents and picks the sections itself. The script,
+`scripts/books.py`, only shows them (`toc`), opens the pages (`read`), and says
+where a word is (`find`).
 
 No books are included: they are copyrighted. book-router starts empty and
 works without them; each book you add makes it more useful.
@@ -30,11 +34,11 @@ you work on backends.
 ## Adding a book
 
 There is no one-command importer yet. A book pack is a cleaned markdown copy
-of the book, a structural index, and decision-oriented cards, registered in
-`references/library/registry.json`; the format is described in
-[references/book-pack-contract.md](references/book-pack-contract.md). Give
-your agent the book file and that contract and ask it to build the pack, for
-example: "build a book-router pack for ~/books/refactoring.epub as
+of the book, an index of its sections, and short cards that sum up the most
+useful ones, registered in `references/library/registry.json`; the format is
+described in [references/book-pack-contract.md](references/book-pack-contract.md).
+Give your agent the book file and that contract and ask it to build the pack,
+for example: "build a book-router pack for ~/books/refactoring.epub as
 fowler-refactoring, following book-pack-contract.md". Using the suggested id
 keeps it matching the examples already in this skill.
 

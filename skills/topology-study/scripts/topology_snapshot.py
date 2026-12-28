@@ -20,6 +20,11 @@ SKIP_DIRS = {
     ".git",
     ".hg",
     ".svn",
+    ".lorchestre",
+    ".worktrees",  # full copies of the project: every file would count again
+    "worktrees",
+    ".venv",
+    "venv",
     "node_modules",
     "vendor",
     "dist",
@@ -39,6 +44,9 @@ SOURCE_EXTS = {
     ".tsx",
     ".mjs",
     ".cjs",
+    ".svelte",
+    ".vue",
+    ".astro",
     ".py",
     ".rs",
     ".java",
@@ -58,7 +66,6 @@ TEST_PATTERNS = (
 )
 
 IMPORT_PATTERNS = {
-    ".go": re.compile(r'^\s*import\s+(?:\(|"|\w)', re.MULTILINE),
     ".py": re.compile(r"^\s*(?:from\s+\S+\s+import|import\s+\S+)", re.MULTILINE),
     ".js": re.compile(r"^\s*(?:import\s|export\s.+from\s|const\s+\S+\s*=\s*require\()", re.MULTILINE),
     ".jsx": re.compile(r"^\s*(?:import\s|export\s.+from\s|const\s+\S+\s*=\s*require\()", re.MULTILINE),
@@ -69,16 +76,38 @@ IMPORT_PATTERNS = {
     ".rs": re.compile(r"^\s*use\s+[\w:]+", re.MULTILINE),
 }
 
+# "export const name = (...) =>" and "const name = function" count as functions.
+JS_SYMBOL = (
+    r"^\s*(?:export\s+)?(?:default\s+)?(?:(?:async|abstract|declare)\s+)*"
+    r"(?:(?:{keywords})\s+|const\s+(?=[\w$]+\s*(?::[^=\n]+)?=\s*(?:async\s*)?(?:function\b|(?:\([^()]*(?:\([^()]*\)[^()]*)*\)\s*(?::[^=\n]+)?|[\w$]+\s*)=>)))"
+    r"([A-Za-z_$][\w$]*)"
+)
+JS_SYMBOLS = re.compile(JS_SYMBOL.format(keywords=r"function\*?|class"), re.MULTILINE)
+TS_SYMBOLS = re.compile(
+    JS_SYMBOL.format(keywords=r"function\*?|class|interface|type|enum"), re.MULTILINE
+)
+
 SYMBOL_PATTERNS = {
     ".go": re.compile(r"^\s*(?:func|type)\s+(?:\([^)]+\)\s*)?([A-Za-z_]\w*)", re.MULTILINE),
-    ".py": re.compile(r"^\s*(?:def|class)\s+([A-Za-z_]\w*)", re.MULTILINE),
-    ".js": re.compile(r"^\s*(?:export\s+)?(?:async\s+)?(?:function|class)\s+([A-Za-z_$][\w$]*)", re.MULTILINE),
-    ".jsx": re.compile(r"^\s*(?:export\s+)?(?:async\s+)?(?:function|class)\s+([A-Za-z_$][\w$]*)", re.MULTILINE),
-    ".ts": re.compile(r"^\s*(?:export\s+)?(?:async\s+)?(?:function|class|interface|type|enum)\s+([A-Za-z_$][\w$]*)", re.MULTILINE),
-    ".tsx": re.compile(r"^\s*(?:export\s+)?(?:async\s+)?(?:function|class|interface|type|enum)\s+([A-Za-z_$][\w$]*)", re.MULTILINE),
-    ".rs": re.compile(r"^\s*(?:pub\s+)?(?:fn|struct|enum|trait|impl)\s+([A-Za-z_]\w*)", re.MULTILINE),
+    ".py": re.compile(r"^\s*(?:async\s+)?(?:def|class)\s+([A-Za-z_]\w*)", re.MULTILINE),
+    ".js": JS_SYMBOLS,
+    ".jsx": JS_SYMBOLS,
+    ".ts": TS_SYMBOLS,
+    ".tsx": TS_SYMBOLS,
+    ".rs": re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:fn|struct|enum|trait|impl)\s+([A-Za-z_]\w*)", re.MULTILINE),
     ".java": re.compile(r"\b(?:class|interface|enum)\s+([A-Za-z_]\w*)", re.MULTILINE),
 }
+
+
+# Component files hold ordinary JS/TS in their script blocks.
+for _ext in (".svelte", ".vue", ".astro"):
+    IMPORT_PATTERNS[_ext] = IMPORT_PATTERNS[".ts"]
+    SYMBOL_PATTERNS[_ext] = SYMBOL_PATTERNS[".ts"]
+for _ext in (".mjs", ".cjs"):
+    SYMBOL_PATTERNS[_ext] = SYMBOL_PATTERNS[".js"]
+
+JS_FAMILY = (".js", ".mjs", ".cjs", ".ts", ".jsx", ".tsx")
+COMPONENT_EXTS = (".svelte", ".vue", ".astro")
 
 
 def parse_args() -> argparse.Namespace:
@@ -95,7 +124,9 @@ def iter_files(root: Path, paths: Iterable[str]) -> Iterable[Path]:
     for item in paths:
         start = (root / item).resolve()
         if not start.exists():
-            continue
+            raise SystemExit(f"No such path under {root}: {item}")
+        if not start.is_relative_to(root):
+            raise SystemExit(f"Path is outside the root {root}: {item}")
         if start.is_file():
             yield start
             continue
@@ -103,8 +134,8 @@ def iter_files(root: Path, paths: Iterable[str]) -> Iterable[Path]:
             dirnames[:] = [name for name in dirnames if name not in SKIP_DIRS]
             for filename in filenames:
                 path = Path(dirpath) / filename
-                if path.suffix.lower() in SOURCE_EXTS:
-                    yield path.resolve()
+                if path.suffix.lower() in SOURCE_EXTS and path.is_file():
+                    yield path
 
 
 def is_test_path(path: Path) -> bool:
@@ -113,9 +144,7 @@ def is_test_path(path: Path) -> bool:
     return any(pattern in lower for pattern in TEST_PATTERNS) or bool(parts & {"test", "tests", "__tests__"})
 
 
-def read_text(path: Path, max_file_bytes: int) -> str:
-    if path.stat().st_size > max_file_bytes:
-        return ""
+def read_text(path: Path) -> str:
     try:
         return path.read_text(encoding="utf-8", errors="replace")
     except OSError:
@@ -135,7 +164,37 @@ def peer_candidates(rel: str) -> list[str]:
         Path("test") / parent / f"{stem}.test{suffix}",
         Path("tests") / parent / f"{stem}.test{suffix}",
     ]
-    return [candidate.as_posix() for candidate in candidates]
+    # Also accept test folders beside any parent (src/a.js -> test/a.test.js,
+    # web/src/a.svelte.js -> web/test/a.test.mjs).
+    stems = {stem}
+    for ext in COMPONENT_EXTS:
+        if stem.endswith(ext):
+            stems.add(stem[: -len(ext)])
+    is_js = suffix in JS_FAMILY + COMPONENT_EXTS
+    suffixes = JS_FAMILY if is_js else (suffix,)
+    folders = [parent]
+    for ancestor in [parent, *parent.parents]:
+        for name in ("test", "tests", "__tests__"):
+            folders.append(ancestor / name)
+            folders.append(ancestor / name / parent.relative_to(ancestor))
+    for folder in folders:
+        for item in sorted(stems):
+            for ext in suffixes:
+                candidates.append(folder / f"{item}.test{ext}")
+                candidates.append(folder / f"{item}.spec{ext}")
+                if not is_js:
+                    candidates.append(folder / f"test_{item}{ext}")
+                    candidates.append(folder / f"{item}_test{ext}")
+    return list(dict.fromkeys(candidate.as_posix() for candidate in candidates))
+
+
+def count_imports(ext: str, text: str) -> int:
+    if ext == ".go":
+        blocks = re.findall(r"^import\s*\((.*?)^\)", text, re.MULTILINE | re.DOTALL)
+        grouped = sum(len(re.findall(r'^\s*(?:[\w.]+\s+)?"', block, re.MULTILINE)) for block in blocks)
+        return grouped + len(re.findall(r'^import\s+(?:[\w.]+\s+)?"', text, re.MULTILINE))
+    pattern = IMPORT_PATTERNS.get(ext)
+    return len(pattern.findall(text)) if pattern else 0
 
 
 def collect(root: Path, paths: list[str], max_file_bytes: int) -> dict:
@@ -144,11 +203,13 @@ def collect(root: Path, paths: list[str], max_file_bytes: int) -> dict:
     for path in sorted(set(iter_files(root, paths))):
         rel = path.relative_to(root).as_posix()
         all_rel_paths.add(rel)
-        text = read_text(path, max_file_bytes)
+        full_text = read_text(path)
+        too_big = path.stat().st_size > max_file_bytes
+        text = "" if too_big else full_text  # still counted, but not parsed
         ext = path.suffix.lower()
-        import_count = len(IMPORT_PATTERNS.get(ext, re.compile("$^")).findall(text)) if text else 0
+        import_count = count_imports(ext, text)
         symbols = SYMBOL_PATTERNS.get(ext, re.compile("$^")).findall(text)[:30] if text else []
-        lines = text.count("\n") + (1 if text else 0)
+        lines = len(full_text.splitlines())
         files.append(
             {
                 "path": rel,
@@ -156,7 +217,7 @@ def collect(root: Path, paths: list[str], max_file_bytes: int) -> dict:
                 "folder": str(Path(rel).parent),
                 "bytes": path.stat().st_size,
                 "lines": lines,
-                "is_test": is_test_path(path),
+                "is_test": is_test_path(Path(rel)),
                 "import_count": import_count,
                 "symbols": symbols,
             }
@@ -166,7 +227,7 @@ def collect(root: Path, paths: list[str], max_file_bytes: int) -> dict:
         if item["is_test"]:
             item["test_peer"] = "not_applicable"
             continue
-        peers = [candidate for candidate in peer_candidates(item["path"]) if candidate in all_rel_paths]
+        peers = [candidate for candidate in peer_candidates(item["path"]) if candidate in all_rel_paths or (root / candidate).is_file()]
         item["test_peer"] = peers[0] if peers else "missing"
 
     folder_counts = Counter(item["folder"] for item in files)
@@ -202,6 +263,8 @@ def print_markdown(snapshot: dict, top: int) -> None:
         print(f"- `{item['path']}`: {item['lines']} lines, {item['import_count']} imports, test peer: {item['test_peer']}")
     print()
     print("## Missing Test Peers")
+    print()
+    print("No test file with a matching name. Other tests may still cover these.")
     print()
     for item in snapshot["missing_test_peers"][:top]:
         print(f"- `{item['path']}`")
