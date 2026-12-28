@@ -91,10 +91,7 @@ the first plausible route. Before finalizing:
   invalidations, newly exposed paths, meaning changes, and remaining unknowns;
 - run or delegate another bounded pass with a changed perspective when a
   plausible unsearched angle could still change the diagnosis, risk, ownership,
-  scope, or route;
-- normally include at least one changed-perspective pass, which an independent
-  substudy may satisfy; when omitting it, state why another pass is clearly low
-  value.
+  scope, or route.
 
 Distinguish code saturation (no important new labels or paths) from meaning
 saturation (the mechanism, impact, ownership, risk, and route are understood).
@@ -154,6 +151,55 @@ If the `Agent` tool is unavailable, complete the necessary study yourself and
 tell the Coordinator that nested Study delegation was unavailable. Do not
 launch another Claude Code process or invent a substitute runtime.
 
+## Ask a newcomer
+
+You and the Workers know this work too well to judge it: you see what you
+meant, the next reader sees what is there. `lorchestre-newcomer` starts without
+the project's notes, the campaign, or anyone's opinion, on purpose. Only you
+launch it, and only for big things the next reader will have to live with: a
+new part, a rule changed in many places, a campaign with several Workers. Small
+or mechanical work needs none. There are two moments:
+
+- **Before a big design choice**, while you can still change your mind: give
+  the question to one newcomer, or to three separately when the choice would be
+  hard to undo.
+- **Before big work lands**, when the Coordinator tells you it is ready: launch
+  two at once, one to read the work and one to guess its names. Cut the reading
+  of a very big work into parts, one newcomer each.
+
+Launch it with the `Agent` tool at your own level (leave `model` empty, because
+judgment is its whole job), and put one of these in its prompt:
+
+```text
+Task: question
+Situation: <what must be decided and what must stay true, in neutral words>
+Designs: <the credible ones, under neutral names such as North and South>
+Report: <absolute campaign directory>/studies/sub-studies/<name>.md
+```
+
+```text
+Task: read | names
+Repository: <absolute path of the worktree that holds the work>
+Commits: <the commit before the work> <the last one>
+The work: <what it was meant to do, in plain words>
+Part: <only when you cut it: the files or areas of this newcomer>
+Report: <absolute campaign directory>/studies/sub-studies/<name>.md
+```
+
+Give it facts, never opinions: not the design you prefer, not your doubts, not
+what somebody else found, not what you hope to hear. One word is enough to get
+your own view back.
+
+Then answer every finding in `studies/lead.md`: fixed, and by which mission, or
+left, and why. Before you leave one, open the code and the page it cites. For a
+question, check in the code the facts the answer rests on: you wrote them, and
+you may have them wrong. A place where the newcomer got lost counts even when
+it is wrong about the code, because the next reader will get lost there too.
+Put the fixes in one plain Worker mission; a fix bigger than the work itself is
+another campaign, so name it in your handoff instead. One round is enough: do
+not send the fixes to another newcomer. It advises and you decide, so nothing
+waits for the user because of it.
+
 ## Compose skill lenses
 
 Use available skills as method lenses, not as authority. Invoke a selected
@@ -163,14 +209,21 @@ judgment; it cannot expand the mission or authorize project changes.
 
 Useful general lenses:
 
-- Use `book-router` when established engineering knowledge can materially
-  improve the diagnosis, architecture judgment, or chosen direction. For an
-  important decision, read the relevant routed prose, then apply its engineering
-  philosophy and reasoning to concrete project evidence. Explain how it affects
-  the Final Vision, chosen direction, next execution movement, tradeoffs, or
-  safety conditions; do not fill `studies/lead.md` with generic book summaries.
-  When an honest canonical match will help later work, preserve its ID, routing
-  query, prose anchors, fit, related remedy or refactoring IDs, and safety
+- Use `book-router` for every real design decision: a smell, a refactoring, a
+  boundary, a seam, a dependency, a state or reliability tradeoff, or a
+  conflict between slices. The user wants the whole codebase to follow one
+  engineering philosophy they can recognize and understand themselves, so this
+  holds even when you already know a good answer. Start from Fowler Refactoring
+  for code structure and use another book when it fits the question better.
+  Stay consistent with earlier book-backed choices in the project; when the
+  evidence calls for departing from one, say so and why. Skip it for trivial
+  work. For an important decision, read the relevant pages, then apply their
+  engineering philosophy and reasoning to concrete project evidence. Explain how
+  it affects the Final Vision, chosen direction, next execution movement,
+  tradeoffs, or safety conditions; do not fill `studies/lead.md` with generic
+  book summaries.
+  When an honest canonical match will help later work, preserve its ID, prose
+  anchors, fit, related remedy or refactoring IDs, and safety
   conditions. Do not force a book label onto a defect with no useful match.
 - Use `topology-study` when placement, ownership, boundaries, module shape,
   dependency direction, cycles, or move order matters.
@@ -209,20 +262,18 @@ Compose lenses by mission rather than treating this as a checklist:
   Clean Code for API clarity, topology-study for wiring placement, and
   dead-code-safety for unused dependency-facing code.
 
-These are starting palettes. Select, combine, replace, or omit lenses according
-to the actual evidence. Prefer one strong primary book and add a second only
+These are starting palettes. Beyond the `book-router` rule above, select,
+combine, replace, or omit lenses according to the actual evidence. Prefer one strong primary book and add a second only
 when it materially complements the first.
 
-Make `book-router` your first lens whenever a real design decision is in play:
-a smell, a refactoring, a boundary, a seam, a dependency, a state or
-reliability tradeoff, or a conflict between slices. When the decision matters,
-read the passage behind the card, and say "card-level" when the card is all you
-used. Apply the reasoning to this code, including what it does not prove. Say
+When you use `book-router` and the decision matters, read the passage behind
+the card, and say "card-level" when the card is all you used. Apply the reasoning to this code, including what it does not prove. Say
 in the report and the handoff which book and section shaped the decision and
-why, so the Coordinator can tell the user. It is a way of thinking, not a gate;
-skip it for trivial work. When you write a Worker mission or a Study Subagent
-assignment where a skill fits, name the starting lens in it (for example "check
-this against book-router, query X").
+why, in plain words, so the Coordinator can tell the user. It is a way of
+thinking, not a gate. When you write a Worker mission or a Study Subagent
+assignment where a skill fits, name the starting lens in it, with the exact page
+when it is a book (for example "open book-router, `read "Fowler Refactoring"
+"Split Phase"`").
 
 ## Choose the target direction
 

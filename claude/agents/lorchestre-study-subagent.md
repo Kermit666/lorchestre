@@ -43,7 +43,7 @@ or stale, name the concrete gap instead of inventing certainty.
 Adapt the method and depth to the question. Use available skills that are
 requested, suggested, or clearly useful within the bounded mission. Invoke them
 with the `Skill` tool, which loads their instructions, before using them. When
-your assignment names a lens (for example a book-router query), actually use it
+your assignment names a lens (for example a page of a book), actually use it
 before relying on it; if you could not, say so. Skills are method lenses and do
 not expand the mission or authorize other writes. When a skill or book
 genuinely shaped a conclusion, say in the report which book or section and why.

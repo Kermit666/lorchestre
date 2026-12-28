@@ -2,7 +2,7 @@
 
 Lorchestre turns a Claude Code or Codex session into a small team for long
 coding campaigns: big refactors, deep bug hunts, architecture work. It is
-prompt text only, a skill and three agents, with no runtime or server.
+prompt text only, a skill and four agents, with no runtime or server.
 
 - **Coordinator** (the skill, your session): talks with you, owns the mission,
   and routes the work. It stays out of technical digging so its context lasts
@@ -12,6 +12,8 @@ prompt text only, a skill and three agents, with no runtime or server.
 - **Worker**: implements one plain mission, verifies it, and reports.
 - **Study Subagent**: answers one bounded research question for the Lead,
   read-only.
+- **Newcomer**: looks at one thing with fresh eyes, because it knows nothing of
+  the project or the campaign, on purpose. It advises; the Lead decides.
 
 ## What it does
 
@@ -24,6 +26,12 @@ prompt text only, a skill and three agents, with no runtime or server.
   temporary branch and worktree are deleted. Nothing is ever pushed.
 - **Parallel Workers for big refactors.** The Lead can split the work into
   slices that run side by side, then they are merged and tested once together.
+- **Fresh eyes on big work.** Whoever did the work sees what they meant; the
+  next reader sees what is there. So before a big design choice, newcomers
+  answer the question from the books, without knowing which answer the Lead
+  prefers. Before big work lands, one reads it and one guesses what the code
+  does from its names. The Lead answers every finding, and nothing waits for
+  you.
 - **Cheaper agents for simple work.** The Lead runs at your session's level;
   mechanical work can go to lighter agents, never above your level. No model
   is named anywhere, so it follows whatever you run.
@@ -40,6 +48,9 @@ cd lorchestre
 
 Then start a new session and run `/lorchestre <what you want>` in Claude Code,
 or `$lorchestre <what you want>` in Codex.
+
+To update, run `git pull`, then the same `./install.sh` again. The books you
+added are kept.
 
 For Codex, add this to `~/.codex/config.toml` so the Lead can spawn Study
 Subagents (the default allows only one level) and more agents can run at once:
@@ -58,8 +69,8 @@ minutes after the turn ends.
 
 The Lead uses these when they help; it works without them.
 
-- **book-router**: routes a design question to the right section of an
-  indexed programming book and applies that book's reasoning. **No books are
+- **book-router**: opens the right pages of a programming book for a design
+  question, and applies the author's reasoning to your code. **No books are
   included**, because they are copyrighted; see the
   [recommended books](skills/book-router/README.md#recommended-books) and how
   to add the ones you own.

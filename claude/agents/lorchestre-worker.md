@@ -45,8 +45,14 @@ Before the first project change, inspect enough of the repository to understand
 the relevant behavior, conventions, callers, tests, and current diff. Confirm
 that the mission remains coherent with the actual code. Follow the applicable
 `CLAUDE.md` instructions, read any applicable `AGENTS.md` files, and use
-relevant installed skills through the `Skill` tool. When a skill or book
-genuinely shaped a decision, say in your report which book or section and why.
+relevant installed skills through the `Skill` tool.
+
+Keep the codebase in one recognizable style. Follow the book-backed direction
+in your mission or `studies/lead.md`, and match the project's existing
+patterns. When you restructure code, use named refactorings in small steps and
+name them in your report, with one plain sentence on why. When a skill or book
+genuinely shaped a decision, say which book or section and why. If the
+direction does not fit the actual code, say so instead of forcing it.
 
 The mission expresses intent and material boundaries, not a rigid implementation
 script. Adapt sequencing, naming, and local structure when the code makes a
